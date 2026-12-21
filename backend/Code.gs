@@ -106,6 +106,7 @@ function aba_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var aba = ss.getSheetByName(ABA);
   if (!aba) aba = ss.insertSheet(ABA);
+  migraVersaoAntiga_(aba);
   var vazia = aba.getLastRow() <= 1;
   var atual = aba.getLastRow() ? String(aba.getRange(1, C.cotas + 1).getValue()) : '';
   if (vazia && atual !== COLS[C.cotas]) {
@@ -118,6 +119,24 @@ function aba_() {
     aba.setFrozenRows(1);
   }
   return aba;
+}
+
+// Versão antiga da planilha (ID, Nome, Registrado, Atualizado, Pago, PIN, Jogos...) com dados:
+// insere as colunas Cotas e Valor sem perder nada.
+function migraVersaoAntiga_(aba) {
+  if (aba.getLastRow() < 2) return;
+  var cab = aba.getRange(1, 1, 1, 6).getValues()[0];
+  if (String(cab[4]) !== 'Pago' || String(cab[5]) !== 'PIN') return;
+  aba.insertColumnsAfter(4, 2);
+  aba.getRange(1, 5, 1, 2).setValues([['Cotas', 'Valor (R$)']]).setFontWeight('bold');
+  var n = aba.getLastRow() - 1, largura = aba.getLastColumn();
+  var dados = aba.getRange(2, COLS.length + 1, n, largura - COLS.length).getValues();
+  var novos = dados.map(function (linha) {
+    var jogos = linha.filter(function (v) { return String(v).trim() !== ''; }).length;
+    var cotas = Math.max(1, Math.ceil(jogos / CONFIG.apostasPorParticipante));
+    return [cotas, cotas * CONFIG.apostasPorParticipante * CONFIG.valorAposta];
+  });
+  aba.getRange(2, 5, n, 2).setValues(novos);
 }
 
 // garante colunas "Jogo N" suficientes no cabeçalho; devolve a largura total
