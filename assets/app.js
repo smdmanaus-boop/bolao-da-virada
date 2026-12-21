@@ -33,7 +33,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const dataBR = iso => iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" }) : "—";
-  const prazoBR = () => new Date(cfg().prazo).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(",", " às");
+  const prazoBR = () => new Date(cfg().prazo).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(",", " às") + " (horário de Brasília)";
   const normNome = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
   const PARTICULAS = new Set(["da", "de", "do", "das", "dos", "e", "di", "du", "van", "von"]);
   const limpaNome = s => s.replace(/\s+/g, " ").trim().split(" ").map((w, i) =>
