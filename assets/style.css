@@ -18,6 +18,7 @@ code{background:#eef2f0;padding:1px 5px;border-radius:4px}
 .abas{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
 .aba{background:transparent;border:0;color:#fff;opacity:.8;padding:10px 16px;font-size:.95rem;border-radius:10px 10px 0 0;cursor:pointer;white-space:nowrap}
 .aba:hover{opacity:1}
+.aba .curto{display:none}
 .aba.ativa{background:var(--fundo);color:var(--verde-esc);opacity:1;font-weight:600}
 
 main{max-width:1100px;margin:0 auto;padding:20px 14px 40px}
@@ -130,4 +131,19 @@ th{font-size:.78rem;text-transform:uppercase;color:var(--suave);letter-spacing:.
   .cartao{border:0;padding:0}
   .part{break-inside:avoid}
   .part .corpo{display:block!important}
+}
+
+@media (max-width:520px){
+  .topo{padding:14px 12px 0}
+  .marca h1{font-size:1.3rem}
+  .sub{font-size:.85rem}
+  .bola-logo{width:40px;height:40px;font-size:1.15rem}
+  .abas{gap:2px}
+  .aba{flex:1;padding:10px 6px;font-size:.88rem}
+  .aba .longo{display:none}.aba .curto{display:inline}
+  main{padding:14px 10px 30px}
+  .cartao{padding:16px 14px}
+  .volante{gap:7px}
+  .acoes-volante .espaco{display:none}
+  .acoes-volante .btn{flex:1}
 }

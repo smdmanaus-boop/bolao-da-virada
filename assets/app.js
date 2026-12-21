@@ -387,7 +387,7 @@
       <div class="kpi"><b>${brl(arrec)}</b><span>já pago (${pagos.length} de ${n})</span></div>
       <div class="kpi"><b>${n ? (100 / n).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%" : "—"}</b><span>do prêmio por cota</span></div>`;
     $("#fonte-dados").textContent = fonteOficial === "online"
-      ? `Banco oficial atualizado em ${dataBR(oficial.atualizadoEm)}`
+      ? (oficial.atualizadoEm ? `Banco oficial atualizado em ${dataBR(oficial.atualizadoEm)}` : "Banco oficial conectado (nenhuma aposta gravada ainda)")
       : "Mostrando a última cópia salva neste aparelho";
 
     const q = normNome($("#busca").value || "");
