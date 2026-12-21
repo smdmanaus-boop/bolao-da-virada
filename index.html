@@ -85,6 +85,7 @@
           </div>
           <span id="cotas-valor" class="status"></span>
         </div>
+        <button id="btn-ver-nota" class="btn pequeno" hidden>Nota de pagamento</button>
         <button id="trocar-nome" class="btn link">Trocar nome</button>
       </div>
 
@@ -117,10 +118,16 @@
 
     <!-- Passo 3: comprovante -->
     <div id="passo-comprovante" class="cartao estreito" hidden>
-      <div class="ok-icone">✓</div>
+      <div class="ok-icone" id="comp-icone">✓</div>
       <h2 id="comp-titulo">Jogos registrados!</h2>
-      <div id="comprovante"></div>
       <p class="dica centro" id="comp-dica"></p>
+      <div id="nota" class="nota"></div>
+      <div class="linha-botoes nota-acoes">
+        <button id="btn-pdf" class="btn primario">Salvar PDF / imprimir</button>
+        <a id="btn-wa-nota" class="btn whatsapp" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+        <button id="btn-copiar-pix" class="btn" hidden>Copiar código PIX</button>
+      </div>
+      <button id="btn-voltar-jogos" class="btn link" hidden>← Voltar aos meus jogos</button>
       <button id="btn-novo" class="btn link">Registrar outro participante</button>
     </div>
   </section>
@@ -153,6 +160,7 @@
 
 <div id="toast" class="toast" hidden></div>
 <script src="assets/config.js"></script>
+<script src="assets/vendor/qrcode.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>

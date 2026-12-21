@@ -169,3 +169,40 @@ th{font-size:.78rem;text-transform:uppercase;color:var(--suave);letter-spacing:.
 .selo.cotas{background:#eef2f0;color:var(--texto)}
 .cab-cota{font-size:.75rem;font-weight:700;color:var(--suave);margin:10px 0 2px}
 .cotas-ctrl[hidden],.multi-cota[hidden]{display:none}
+
+/* nota de pagamento */
+.nota{border:1.5px solid var(--borda);border-radius:12px;padding:18px;margin:14px 0;background:#fff;color:#1c2622}
+.nota-topo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:2px solid var(--verde);padding-bottom:10px;margin-bottom:12px}
+.nota-topo strong{display:block;font-size:1.1rem}
+.nota-num{text-align:right;font-size:.8rem;color:var(--suave)}
+.nota-num b{display:block;font-size:1rem;color:#1c2622;font-variant-numeric:tabular-nums}
+.nota-dados{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 12px;font-size:.92rem}
+.nota-dados dt{color:var(--suave)}.nota-dados dd{margin:0;font-weight:600}
+.nota-itens{margin:6px 0 12px}
+.nota-itens td:last-child,.nota-itens th:last-child{text-align:right;white-space:nowrap}
+.nota-itens tr.total td{font-weight:800;font-size:1.05rem;border-bottom:0}
+.nota-pix{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;background:var(--verde-claro);border-radius:10px;padding:12px;margin:12px 0}
+.nota-pix svg{width:150px;height:150px;display:block;background:#fff;border-radius:6px}
+.nota-pix textarea{font-size:.72rem;min-height:70px;margin-top:6px;word-break:break-all}
+.nota-pix p{margin:0;font-size:.85rem}
+@media (max-width:520px){.nota-pix{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.nota-pago{background:var(--verde);color:#fff;border-radius:10px;padding:12px;text-align:center;font-weight:800;letter-spacing:.06em;margin:12px 0}
+.nota-pendente{background:#fdf1dc;color:#8a5a00;border-radius:10px;padding:10px 12px;font-size:.9rem;margin:12px 0}
+.nota-jogos summary{cursor:pointer;color:var(--verde-esc);font-weight:600;font-size:.9rem}
+.nota-rodape{font-size:.78rem;color:var(--suave);margin:12px 0 0;border-top:1px dashed var(--borda);padding-top:8px}
+.nota-acoes{justify-content:center}
+@media print{
+  body.imprimir-nota *{visibility:hidden}
+  body.imprimir-nota #nota,body.imprimir-nota #nota *{visibility:visible}
+  body.imprimir-nota #nota{position:absolute;left:0;top:0;width:100%;border:0;margin:0}
+  body.imprimir-nota .nota-jogos{display:block}
+  body.imprimir-nota .nota-jogos summary{display:none}
+  body.imprimir-nota .nota-pix textarea{border:0;resize:none}
+}
+
+[hidden]{display:none!important}
+@media print{
+  body.imprimir-nota #aba-apostar,body.imprimir-nota #passo-comprovante{display:block!important}
+  body.imprimir-nota #aba-participantes{display:none!important}
+  body.imprimir-nota main{padding:0}
+}

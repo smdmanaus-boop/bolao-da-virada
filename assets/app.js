@@ -154,7 +154,7 @@
       if (existe(nome)) {
         btn.textContent = "Verificando…";
         const j = await enviar({ acao: "entrar", nome, pin });
-        rasc = { modo: "editar", nome: j.participante.nome, pin, apostas: j.participante.apostas.map(a => [...a]), atual: 0 };
+        rasc = { modo: "editar", nome: j.participante.nome, pin, salvo: j.participante, apostas: j.participante.apostas.map(a => [...a]), atual: 0 };
       } else {
         if ($("#pin2").value.trim() !== pin) return erroNome("Os dois PINs não são iguais.");
         if (prazoEncerrado()) return erroNome(`O prazo terminou em ${prazoBR()}.`);
@@ -181,6 +181,7 @@
     if (rasc.atual >= rasc.apostas.length) rasc.atual = 0;
     $("#nome-atual").textContent = rasc.nome;
     $("#btn-confirmar").textContent = rasc.modo === "editar" ? "Salvar alterações" : "Registrar meus jogos";
+    $("#btn-ver-nota").hidden = !rasc.salvo;
     montarVolante();
     renderVolante();
     mostrarPasso("numeros");
@@ -311,14 +312,9 @@
       // atualiza a lista local na hora, sem esperar a próxima leitura
       db.participantes = (db.participantes || []).filter(x => normNome(x.nome) !== normNome(p.nome)).concat([p]);
       LS.del("rascunho"); rasc = null;
-      $("#comp-titulo").textContent = editou ? "Alterações salvas!" : "Jogos registrados!";
-      $("#comprovante").innerHTML = `
-        <p class="centro"><strong>${esc(p.nome)}</strong><br><span class="status">${editou ? "Atualizado" : "Registrado"} em ${dataBR(p.atualizadoEm)}</span></p>
-        ${listaJogos(p)}
-        <p class="status centro">${cotasDe(p)} cota${cotasDe(p) > 1 ? "s" : ""} · ${p.apostas.length} jogos · total ${brl(cotasDe(p) * precoCota())}</p>`;
-      $("#comp-dica").textContent = `Para alterar, volte aqui até ${prazoBR()} e entre com seu nome e PIN.`;
+      mostrarNota(p, editou ? "Alterações salvas!" : "Jogos registrados!",
+        `Esta é a sua nota de pagamento. Para alterar os jogos, volte aqui até ${prazoBR()} e entre com seu nome e PIN.`, true);
       $("#nome").value = ""; $("#pin").value = ""; $("#pin2").value = "";
-      mostrarPasso("comprovante");
       carregar();
     } catch (err) {
       btn.disabled = false; btn.textContent = texto;
@@ -332,7 +328,100 @@
     }
   });
 
-  $("#btn-novo").addEventListener("click", () => { atualizaPin(); mostrarPasso("nome"); $("#nome").focus(); });
+  $("#btn-novo").addEventListener("click", () => { rasc = null; atualizaPin(); mostrarPasso("nome"); $("#nome").focus(); });
+
+  // ======================================================
+  // NOTA DE PAGAMENTO
+  // ======================================================
+  const PIX = Object.assign({ chave: "", nome: "", cidade: "" }, (window.BOLAO_CONFIG || {}).pix || {});
+  const temPix = () => !!PIX.chave.trim();
+  const ascii = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "");
+  let notaAtual = null;
+
+  // BR Code (PIX "copia e cola") estático com valor, padrão do Banco Central
+  function pixPayload(valorTotal, txid) {
+    const f = (id, v) => id + String(v.length).padStart(2, "0") + v;
+    const conta = f("00", "br.gov.bcb.pix") + f("01", PIX.chave.trim());
+    let s = f("00", "01") + f("26", conta) + f("52", "0000") + f("53", "986") +
+      f("54", valorTotal.toFixed(2)) + f("58", "BR") +
+      f("59", ascii(PIX.nome || "BOLAO").toUpperCase().slice(0, 25)) +
+      f("60", ascii(PIX.cidade || "BRASIL").toUpperCase().slice(0, 15)) +
+      f("62", f("05", ascii(txid).replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "***")) + "6304";
+    let crc = 0xFFFF;
+    for (let i = 0; i < s.length; i++) {
+      crc ^= s.charCodeAt(i) << 8;
+      for (let k = 0; k < 8; k++) crc = (crc & 0x8000 ? (crc << 1) ^ 0x1021 : crc << 1) & 0xFFFF;
+    }
+    return s + crc.toString(16).toUpperCase().padStart(4, "0");
+  }
+
+  function qrSvg(texto) {
+    if (typeof qrcode !== "function") return "";
+    const q = qrcode(0, "M"); q.addData(texto); q.make();
+    return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  }
+
+  function mostrarNota(p, titulo, dica, ok) {
+    notaAtual = p;
+    const n = cotasDe(p), total = n * precoCota();
+    const numero = String(p.id || "").toUpperCase();
+    const codigo = temPix() && !p.pago ? pixPayload(total, "BOLAO" + numero) : "";
+    $("#comp-icone").hidden = !ok;
+    $("#comp-titulo").textContent = titulo;
+    $("#comp-dica").textContent = dica;
+    $("#nota").innerHTML = `
+      <div class="nota-topo">
+        <div><span class="rotulo">Nota de pagamento</span><strong>${esc(cfg().titulo)}</strong></div>
+        <div class="nota-num">Nº<b>${esc(numero)}</b>${dataBR(p.atualizadoEm || p.criadoEm)}</div>
+      </div>
+      <dl class="nota-dados">
+        <dt>Participante</dt><dd>${esc(p.nome)}</dd>
+        <dt>Situação</dt><dd>${p.pago ? "Pago" : "Aguardando pagamento"}</dd>
+        <dt>Prazo</dt><dd>${prazoBR()}</dd>
+      </dl>
+      <table class="nota-itens">
+        <thead><tr><th>Descrição</th><th>Qtd.</th><th>Valor</th></tr></thead>
+        <tbody>
+          <tr><td>Cota do bolão (${qtd()} jogos de 6 números)</td><td>${n} × ${brl(precoCota())}</td><td>${brl(total)}</td></tr>
+          <tr class="total"><td colspan="2">${p.pago ? "Total pago" : "Total a pagar"}</td><td>${brl(total)}</td></tr>
+        </tbody>
+      </table>
+      ${p.pago ? `<div class="nota-pago">PAGAMENTO CONFIRMADO</div>`
+        : codigo ? `<div class="nota-pix">
+            ${qrSvg(codigo)}
+            <div>
+              <p><strong>Pague com PIX</strong>: abra o app do banco e leia o QR Code, ou use o "copia e cola":</p>
+              <textarea id="pix-codigo" readonly rows="3">${esc(codigo)}</textarea>
+              <p>Chave: <strong>${esc(PIX.chave)}</strong>${PIX.nome ? ` · ${esc(PIX.nome)}` : ""}</p>
+            </div>
+          </div>`
+        : `<div class="nota-pendente">Faça o pagamento de <strong>${brl(total)}</strong> ao organizador do bolão. Ele marca como pago na planilha.</div>`}
+      <details class="nota-jogos"><summary>Ver os ${p.apostas.length} jogos</summary>${listaJogos(p)}</details>
+      <p class="nota-rodape">Guarde esta nota. A situação do pagamento é atualizada pelo organizador e aparece na aba Participantes.</p>`;
+    $("#btn-copiar-pix").hidden = !codigo;
+    const txt = `*${cfg().titulo}*\nNota de pagamento nº ${numero}\nParticipante: ${p.nome}\n${n} cota${n > 1 ? "s" : ""} (${p.apostas.length} jogos): *${brl(total)}*` +
+      (p.pago ? "\nSituação: PAGO" : "\nSituação: aguardando pagamento") + (codigo ? `\n\nPIX copia e cola:\n${codigo}` : "");
+    $("#btn-wa-nota").href = "https://wa.me/?text=" + encodeURIComponent(txt);
+    $("#btn-voltar-jogos").hidden = !rasc;
+    $("#btn-novo").hidden = !!rasc;
+    mostrarPasso("comprovante");
+  }
+
+  $("#btn-ver-nota").addEventListener("click", () => {
+    if (rasc && rasc.salvo) mostrarNota(rasc.salvo, "Sua nota de pagamento", "Esta nota mostra os jogos que estão gravados. Se alterar algo, salve para gerar a nota atualizada.", false);
+  });
+  $("#btn-voltar-jogos").addEventListener("click", () => mostrarPasso("numeros"));
+  $("#btn-pdf").addEventListener("click", () => {
+    $$(".nota-jogos").forEach(d => (d.open = true));
+    document.body.classList.add("imprimir-nota");
+    window.print();
+  });
+  window.addEventListener("afterprint", () => document.body.classList.remove("imprimir-nota"));
+  $("#btn-copiar-pix").addEventListener("click", async () => {
+    const t = $("#pix-codigo"); if (!t) return;
+    try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand("copy"); }
+    toast("Código PIX copiado!");
+  });
 
   // ======================================================
   // PARTICIPANTES
