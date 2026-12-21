@@ -7,20 +7,22 @@
  *     Executar como: Eu.   Quem pode acessar: Qualquer pessoa.
  *  3. Autorize e copie a URL que termina em /exec. Ela vai no arquivo assets/config.js do site.
  *
- * A aba "Apostas" é criada sozinha. O organizador pode marcar a coluna "Pago" (Sim/Não).
+ * A aba "Apostas" é criada sozinha. Cada cota = 8 jogos. O organizador marca a coluna "Pago" (Sim/Não).
  * Não edite as colunas ID e PIN.
  */
 
 var CONFIG = {
   titulo: 'Bolão da Virada 2026',
   valorAposta: 6,              // R$ por jogo de 6 números
-  apostasPorParticipante: 8,
+  apostasPorParticipante: 8,   // jogos em cada cota (cota = 8 x R$ 6 = R$ 48)
+  maxCotas: 10,                // máximo de cotas por pessoa
   prazo: '2026-12-29T23:59:59-03:00' // depois disso ninguém registra nem edita
 };
 
 var ABA = 'Apostas';
 var MENOR = 1, MAIOR = 60, NUMS = 6;
-var COLS = ['ID', 'Nome', 'Registrado em', 'Atualizado em', 'Pago', 'PIN'];
+var COLS = ['ID', 'Nome', 'Registrado em', 'Atualizado em', 'Cotas', 'Valor (R$)', 'Pago', 'PIN'];
+var C = { id: 0, nome: 1, criado: 2, atualizado: 3, cotas: 4, valor: 5, pago: 6, pin: 7 };
 
 // ---------------- HTTP ----------------
 function doGet(e) {
@@ -65,8 +67,10 @@ function registrar_(d) {
   if (acharLinha_(aba, nome)) throw erro_('Já existe um participante com esse nome. Se for você, use seu PIN para editar.');
   var id = Utilities.getUuid().slice(0, 8);
   var agora = new Date();
-  aba.appendRow([id, nome, agora, agora, 'Não', hashPin_(id, d.pin)].concat(apostas.map(formata_)));
-  return { ok: true, participante: { id: id, nome: nome, criadoEm: agora.toISOString(), atualizadoEm: agora.toISOString(), pago: false, apostas: apostas } };
+  var cotas = apostas.length / CONFIG.apostasPorParticipante;
+  garanteColunas_(aba, apostas.length);
+  aba.appendRow([id, nome, agora, agora, cotas, cotas * CONFIG.apostasPorParticipante * CONFIG.valorAposta, 'Não', hashPin_(id, d.pin)].concat(apostas.map(formata_)));
+  return { ok: true, participante: { id: id, nome: nome, criadoEm: agora.toISOString(), atualizadoEm: agora.toISOString(), cotas: cotas, pago: false, apostas: apostas } };
 }
 
 function entrar_(d) {
@@ -86,10 +90,14 @@ function editar_(d) {
   autentica_(linha, d.pin);
   var apostas = checaApostas_(d.apostas);
   var agora = new Date();
-  aba.getRange(linha.numero, 4).setValue(agora);
-  aba.getRange(linha.numero, COLS.length + 1, 1, apostas.length).setValues([apostas.map(formata_)]);
+  var cotas = apostas.length / CONFIG.apostasPorParticipante;
+  var largura = garanteColunas_(aba, apostas.length);
+  var jogos = apostas.map(formata_);
+  while (jogos.length < largura - COLS.length) jogos.push('');
+  aba.getRange(linha.numero, C.atualizado + 1, 1, 3).setValues([[agora, cotas, cotas * CONFIG.apostasPorParticipante * CONFIG.valorAposta]]);
+  aba.getRange(linha.numero, COLS.length + 1, 1, jogos.length).setValues([jogos]);
   var p = linha.participante;
-  p.apostas = apostas; p.atualizadoEm = agora.toISOString();
+  p.apostas = apostas; p.cotas = cotas; p.atualizadoEm = agora.toISOString();
   return { ok: true, participante: p };
 }
 
@@ -98,20 +106,37 @@ function aba_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var aba = ss.getSheetByName(ABA);
   if (!aba) aba = ss.insertSheet(ABA);
-  if (aba.getLastRow() === 0) {
+  var vazia = aba.getLastRow() <= 1;
+  var atual = aba.getLastRow() ? String(aba.getRange(1, C.cotas + 1).getValue()) : '';
+  if (vazia && atual !== COLS[C.cotas]) {
+    // primeira vez, ou cabeçalho da versão antiga sem dados: (re)cria o cabeçalho
+    if (aba.getLastRow()) aba.deleteRow(1);
     var cab = COLS.slice();
     for (var i = 1; i <= CONFIG.apostasPorParticipante; i++) cab.push('Jogo ' + i);
-    aba.appendRow(cab);
+    aba.insertRowBefore(1);
+    aba.getRange(1, 1, 1, cab.length).setValues([cab]).setFontWeight('bold');
     aba.setFrozenRows(1);
-    aba.getRange(1, 1, 1, cab.length).setFontWeight('bold');
   }
   return aba;
+}
+
+// garante colunas "Jogo N" suficientes no cabeçalho; devolve a largura total
+function garanteColunas_(aba, nJogos) {
+  var largura = Math.max(aba.getLastColumn(), COLS.length + CONFIG.apostasPorParticipante);
+  var precisa = COLS.length + nJogos;
+  if (precisa > largura) {
+    var cab = [];
+    for (var j = largura - COLS.length + 1; j <= nJogos; j++) cab.push('Jogo ' + j);
+    aba.getRange(1, largura + 1, 1, cab.length).setValues([cab]).setFontWeight('bold');
+    largura = precisa;
+  }
+  return largura;
 }
 
 function linhas_(aba) {
   var n = aba.getLastRow() - 1;
   if (n < 1) return [];
-  var largura = COLS.length + CONFIG.apostasPorParticipante;
+  var largura = Math.max(aba.getLastColumn(), COLS.length);
   var valores = aba.getRange(2, 1, n, largura).getValues();
   var out = [];
   for (var i = 0; i < valores.length; i++) {
@@ -124,11 +149,12 @@ function linhas_(aba) {
     }
     out.push({
       numero: i + 2,
-      pinHash: String(v[5]),
+      pinHash: String(v[C.pin]),
       participante: {
-        id: String(v[0]), nome: String(v[1]),
-        criadoEm: dataIso_(v[2]), atualizadoEm: dataIso_(v[3]),
-        pago: /^(sim|s|x|ok|pago|true)$/i.test(String(v[4]).trim()),
+        id: String(v[C.id]), nome: String(v[C.nome]),
+        criadoEm: dataIso_(v[C.criado]), atualizadoEm: dataIso_(v[C.atualizado]),
+        cotas: Math.ceil(apostas.length / CONFIG.apostasPorParticipante),
+        pago: /^(sim|s|x|ok|pago|true)$/i.test(String(v[C.pago]).trim()),
         apostas: apostas
       }
     });
@@ -161,8 +187,10 @@ function checaPin_(pin) {
 }
 
 function checaApostas_(apostas) {
-  if (!Array.isArray(apostas) || apostas.length !== CONFIG.apostasPorParticipante)
-    throw erro_('Cada participante faz ' + CONFIG.apostasPorParticipante + ' jogos.');
+  var q = CONFIG.apostasPorParticipante;
+  if (!Array.isArray(apostas) || !apostas.length || apostas.length % q !== 0)
+    throw erro_('Cada cota tem ' + q + ' jogos completos.');
+  if (apostas.length / q > CONFIG.maxCotas) throw erro_('O máximo é ' + CONFIG.maxCotas + ' cotas por pessoa.');
   var vistos = {};
   return apostas.map(function (a, i) {
     if (!Array.isArray(a) || a.length !== NUMS) throw erro_('O jogo ' + (i + 1) + ' precisa ter 6 números.');

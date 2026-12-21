@@ -16,7 +16,7 @@
     del(k) { try { localStorage.removeItem("bolao2." + k); } catch {} }
   };
 
-  const CONFIG_PADRAO = { titulo: "Bolão da Virada 2026", valorAposta: 6, apostasPorParticipante: 8, prazo: "2026-12-29T23:59:59-03:00" };
+  const CONFIG_PADRAO = { titulo: "Bolão da Virada 2026", valorAposta: 6, apostasPorParticipante: 8, maxCotas: 10, prazo: "2026-12-29T23:59:59-03:00" };
   let db = LS.get("cache", { config: CONFIG_PADRAO, participantes: [] });
   let carregado = false;
   let rasc = null; // { modo: "novo"|"editar", nome, pin, apostas, atual }
@@ -24,6 +24,9 @@
   const cfg = () => Object.assign({}, CONFIG_PADRAO, db.config || {});
   const qtd = () => Number(cfg().apostasPorParticipante) || 8;
   const valor = () => Number(cfg().valorAposta) || 0;
+  const maxCotas = () => Number(cfg().maxCotas) || 10;
+  const cotasDe = p => Math.max(1, Math.ceil(p.apostas.length / qtd()));
+  const precoCota = () => qtd() * valor();
   const prazoEncerrado = () => Date.now() > new Date(cfg().prazo).getTime();
 
   // ---------- Utilidades ----------
@@ -91,7 +94,7 @@
     const c = cfg();
     $("#titulo").textContent = c.titulo; document.title = c.titulo;
     $$(".n-apostas").forEach(e => (e.textContent = qtd()));
-    $$(".v-cota").forEach(e => (e.textContent = brl(qtd() * valor())));
+    $$(".v-cota").forEach(e => (e.textContent = brl(precoCota())));
     const aviso = $("#aviso-prazo");
     if (!API) {
       aviso.className = "aviso falha"; aviso.textContent = "O banco de dados ainda não foi configurado. Avise o organizador.";
@@ -167,8 +170,10 @@
   function salvarRasc() { if (rasc.modo === "novo") LS.set("rascunho", { nome: rasc.nome, apostas: rasc.apostas }); }
 
   function abrirVolante() {
-    while (rasc.apostas.length < qtd()) rasc.apostas.push([]);
-    rasc.apostas.length = qtd();
+    const cotas = Math.min(maxCotas(), Math.max(1, Math.ceil(rasc.apostas.length / qtd())));
+    while (rasc.apostas.length < cotas * qtd()) rasc.apostas.push([]);
+    rasc.apostas.length = cotas * qtd();
+    if (rasc.atual >= rasc.apostas.length) rasc.atual = 0;
     $("#nome-atual").textContent = rasc.nome;
     $("#btn-confirmar").textContent = rasc.modo === "editar" ? "Salvar alterações" : "Registrar meus jogos";
     montarVolante();
@@ -228,15 +233,26 @@
     $("#dica-volante").textContent = cheia ? "Jogo completo. Toque num número marcado para trocá-lo."
       : `Escolha mais ${NUMS - a.length} número${NUMS - a.length > 1 ? "s" : ""} (de 01 a 60).`;
 
+    const nCotas = rasc.apostas.length / qtd();
+    $("#cotas-n").textContent = nCotas;
+    $("#cotas-valor").textContent = `${rasc.apostas.length} jogos · ${brl(nCotas * precoCota())}`;
+    $("#cota-menos").disabled = nCotas <= 1;
+    $("#cota-mais").disabled = nCotas >= maxCotas();
     $("#lista-apostas").innerHTML = rasc.apostas.map((ap, i) => {
       const o = ordena(ap);
-      return `<li data-i="${i}" class="${i === rasc.atual ? "atual" : ""}">
+      const cab = nCotas > 1 && i % qtd() === 0 ? `<li class="cab-cota">Cota ${i / qtd() + 1}</li>` : "";
+      return cab + `<li data-i="${i}" class="${i === rasc.atual ? "atual" : ""}">
         <span class="idx">${i + 1}</span>
         <div class="bolinhas">${Array.from({ length: NUMS }, (_, k) => o[k] ? `<span class="bolinha mini">${pad(o[k])}</span>` : `<span class="bolinha mini vazia"></span>`).join("")}</div>
         ${ap.length === NUMS ? '<span class="ok">✓</span>' : ""}
       </li>`;
     }).join("");
-    $$("#lista-apostas li").forEach(li => li.addEventListener("click", () => { rasc.atual = +li.dataset.i; renderVolante(); }));
+    const ol = $("#lista-apostas"), atualLi = ol.querySelector("li.atual");
+    if (atualLi && ol.scrollHeight > ol.clientHeight) {
+      const topo = atualLi.offsetTop - ol.offsetTop;
+      if (topo < ol.scrollTop || topo + atualLi.offsetHeight > ol.scrollTop + ol.clientHeight) ol.scrollTop = Math.max(0, topo - 36);
+    }
+    $$("#lista-apostas li[data-i]").forEach(li => li.addEventListener("click", () => { rasc.atual = +li.dataset.i; renderVolante(); }));
 
     const completas = rasc.apostas.filter(x => x.length === NUMS).length, total = rasc.apostas.length;
     $("#progresso-txt").textContent = `${completas} de ${total} jogos completos`;
@@ -250,6 +266,22 @@
     $("#btn-confirmar").disabled = completas < total || dup.length > 0;
   }
 
+  $("#cota-mais").addEventListener("click", () => {
+    if (rasc.apostas.length / qtd() >= maxCotas()) return;
+    for (let i = 0; i < qtd(); i++) rasc.apostas.push([]);
+    rasc.atual = rasc.apostas.length - qtd();
+    salvarRasc(); renderVolante();
+    toast(`Cota ${rasc.apostas.length / qtd()} adicionada: escolha mais ${qtd()} jogos.`);
+  });
+  $("#cota-menos").addEventListener("click", () => {
+    const n = rasc.apostas.length / qtd();
+    if (n <= 1) return;
+    const ultimos = rasc.apostas.slice(-qtd());
+    if (ultimos.some(a => a.length) && !confirm(`Remover a cota ${n} e os jogos ${(n - 1) * qtd() + 1} a ${n * qtd()}?`)) return;
+    rasc.apostas.length = (n - 1) * qtd();
+    rasc.atual = Math.min(rasc.atual, rasc.apostas.length - 1);
+    salvarRasc(); renderVolante();
+  });
   $("#btn-surpresinha").addEventListener("click", () => { rasc.apostas[rasc.atual] = surpresinha(); salvarRasc(); renderVolante(); });
   $("#btn-limpar").addEventListener("click", () => { rasc.apostas[rasc.atual] = []; salvarRasc(); renderVolante(); });
   $("#btn-anterior").addEventListener("click", () => { if (rasc.atual > 0) { rasc.atual--; renderVolante(); } });
@@ -274,8 +306,8 @@
       $("#comp-titulo").textContent = editou ? "Alterações salvas!" : "Jogos registrados!";
       $("#comprovante").innerHTML = `
         <p class="centro"><strong>${esc(p.nome)}</strong><br><span class="status">${editou ? "Atualizado" : "Registrado"} em ${dataBR(p.atualizadoEm)}</span></p>
-        ${p.apostas.map((a, i) => `<div class="comp-aposta"><span class="idx">${i + 1}.</span>${bolinhas(a, [], true)}</div>`).join("")}
-        <p class="status centro">Cota: ${brl(p.apostas.length * valor())}</p>`;
+        ${listaJogos(p)}
+        <p class="status centro">${cotasDe(p)} cota${cotasDe(p) > 1 ? "s" : ""} · ${p.apostas.length} jogos · total ${brl(cotasDe(p) * precoCota())}</p>`;
       $("#comp-dica").textContent = `Para alterar, volte aqui até ${prazoBR()} e entre com seu nome e PIN.`;
       $("#nome").value = ""; $("#pin").value = ""; $("#pin2").value = "";
       mostrarPasso("comprovante");
@@ -291,16 +323,24 @@
   // ======================================================
   // PARTICIPANTES
   // ======================================================
+  function listaJogos(p) {
+    const n = cotasDe(p);
+    return p.apostas.map((a, i) => (n > 1 && i % qtd() === 0 ? `<div class="cab-cota">Cota ${i / qtd() + 1}</div>` : "") +
+      `<div class="comp-aposta"><span class="idx">${i + 1}.</span>${bolinhas(a, [], true)}</div>`).join("");
+  }
+
   function renderParticipantes() {
     const ps = db.participantes || [];
     const jogos = ps.reduce((s, p) => s + p.apostas.length, 0);
-    const pagos = ps.filter(p => p.pago);
+    const cotas = ps.reduce((s, p) => s + cotasDe(p), 0);
+    const cotasPagas = ps.filter(p => p.pago).reduce((s, p) => s + cotasDe(p), 0);
     $("#resumo").innerHTML = `
-      <div class="kpi"><b>${ps.length}</b><span>participantes (cotas)</span></div>
+      <div class="kpi"><b>${ps.length}</b><span>participantes</span></div>
+      <div class="kpi"><b>${cotas}</b><span>cotas de ${qtd()} jogos</span></div>
       <div class="kpi"><b>${jogos}</b><span>jogos de 6 números</span></div>
-      <div class="kpi"><b>${brl(jogos * valor())}</b><span>valor total do bolão</span></div>
-      <div class="kpi"><b>${pagos.length} de ${ps.length}</b><span>cotas pagas</span></div>
-      <div class="kpi"><b>${ps.length ? (100 / ps.length).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%" : "—"}</b><span>do prêmio por cota</span></div>`;
+      <div class="kpi"><b>${brl(cotas * precoCota())}</b><span>valor total do bolão</span></div>
+      <div class="kpi"><b>${cotasPagas} de ${cotas}</b><span>cotas pagas</span></div>
+      <div class="kpi"><b>${cotas ? (100 / cotas).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%" : "—"}</b><span>do prêmio por cota</span></div>`;
     $("#fonte-dados").textContent = !API ? "Banco de dados não configurado"
       : carregado ? `Atualizado às ${new Date(db.lidoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
       : "Sem conexão: mostrando a última cópia salva neste aparelho";
@@ -311,10 +351,11 @@
       <details class="part">
         <summary>
           <span class="nm">${esc(p.nome)}</span>
+          <span class="selo cotas">${cotasDe(p)} cota${cotasDe(p) > 1 ? "s" : ""}</span>
           ${p.pago ? '<span class="selo pago">cota paga</span>' : '<span class="selo pend">pagamento pendente</span>'}
           <span class="data">${dataBR(p.atualizadoEm || p.criadoEm)}</span>
         </summary>
-        <div class="corpo">${p.apostas.map((a, i) => `<div class="comp-aposta"><span class="idx">${i + 1}.</span>${bolinhas(a, [], true)}</div>`).join("")}</div>
+        <div class="corpo">${listaJogos(p)}<p class="status">Total: ${brl(cotasDe(p) * precoCota())}</p></div>
       </details>`).join("") : `<p class="vazio">${q ? "Ninguém encontrado com esse nome." : "Nenhum participante registrado ainda."}</p>`;
   }
   $("#busca").addEventListener("input", renderParticipantes);

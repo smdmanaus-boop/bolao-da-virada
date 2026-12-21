@@ -32,7 +32,7 @@
     <!-- Passo 1: nome -->
     <div id="passo-nome" class="cartao estreito">
       <h2>Identifique-se</h2>
-      <p>Digite seu <strong>nome completo</strong>. Cada participante faz <strong><span class="n-apostas">8</span> jogos</strong> de 6 números, e a cota é de <strong class="v-cota">R$ 48,00</strong>.</p>
+      <p>Digite seu <strong>nome completo</strong>. Cada cota tem <strong><span class="n-apostas">8</span> jogos</strong> de 6 números e custa <strong class="v-cota">R$ 48,00</strong>. Você pode comprar mais de uma cota.</p>
       <p id="aviso-prazo" class="aviso"></p>
       <form id="form-nome" autocomplete="off">
         <label for="nome">Nome completo</label>
@@ -60,7 +60,7 @@
           <li>Cada jogo tem <strong>6 números</strong>, sem repetir.</li>
           <li>São sorteadas 6 dezenas. Ganham prêmio os jogos com <strong>6 acertos (sena)</strong>, <strong>5 (quina)</strong> ou <strong>4 (quadra)</strong>.</li>
           <li>Na Mega da Virada o prêmio principal não acumula: se ninguém acertar 6, ele vai para quem acertar 5.</li>
-          <li>Neste bolão, cada participante faz <span class="n-apostas">8</span> jogos, e o prêmio é dividido igualmente entre as cotas.</li>
+          <li>Neste bolão, cada cota tem <span class="n-apostas">8</span> jogos. Quem compra mais cotas faz mais jogos, e o prêmio é dividido pelo número de cotas: quem tem 2 cotas recebe o dobro de quem tem 1.</li>
         </ul>
       </details>
     </div>
@@ -75,6 +75,15 @@
         <div class="progresso-wrap">
           <span id="progresso-txt">0 de 8 jogos completos</span>
           <div class="progresso"><div id="progresso-barra"></div></div>
+        </div>
+        <div class="cotas-ctrl">
+          <span class="rotulo">Cotas</span>
+          <div class="stepper">
+            <button type="button" id="cota-menos" class="btn" aria-label="Menos uma cota">−</button>
+            <strong id="cotas-n">1</strong>
+            <button type="button" id="cota-mais" class="btn" aria-label="Mais uma cota">+</button>
+          </div>
+          <span id="cotas-valor" class="status"></span>
         </div>
         <button id="trocar-nome" class="btn link">Trocar nome</button>
       </div>
