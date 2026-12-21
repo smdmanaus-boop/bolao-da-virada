@@ -7,14 +7,15 @@
  *     Executar como: Eu.   Quem pode acessar: Qualquer pessoa.
  *  3. Autorize e copie a URL que termina em /exec. Ela vai no arquivo assets/config.js do site.
  *
- *  4. ÁREA DO ORGANIZADOR: troque a senha na linha SENHA_ORGANIZADOR logo abaixo
- *     (mínimo 6 caracteres) antes de implantar. Ela NÃO fica no site, só aqui no script.
+ *  4. ÁREA DO ORGANIZADOR: a senha fica na célula B2 da aba "Organizador" desta planilha
+ *     (mínimo 6 caracteres). Ela NÃO fica no site. Para trocar, é só mudar a célula.
  *
  * A aba "Apostas" é criada sozinha. Cada cota = 8 jogos. O organizador marca a coluna "Pago" (Sim/Não).
  * Não edite as colunas ID e PIN.
  */
 
 // Senha da área do organizador (aba escondida do site: endereço do site + #organizador).
+// Fica na célula B2 da aba "Organizador" da planilha. Esta linha só vale se a célula estiver vazia.
 var SENHA_ORGANIZADOR = 'COLOQUE-SUA-SENHA-AQUI';
 
 var CONFIG = {
@@ -129,13 +130,20 @@ function admin_(d) {
 }
 
 // 10 senhas erradas seguidas = 15 minutos de espera
+function senhaOrganizador_() {
+  var aba = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Organizador');
+  var s = aba ? String(aba.getRange('B2').getValue()).trim() : '';
+  return s || String(SENHA_ORGANIZADOR || '');
+}
+
 function checaSenha_(senha) {
-  if (!SENHA_ORGANIZADOR || SENHA_ORGANIZADOR === 'COLOQUE-SUA-SENHA-AQUI' || String(SENHA_ORGANIZADOR).length < 6)
-    throw erro_('A senha do organizador ainda não foi definida no script (linha SENHA_ORGANIZADOR).');
+  var certa = senhaOrganizador_();
+  if (!certa || certa === 'COLOQUE-SUA-SENHA-AQUI' || certa.length < 6)
+    throw erro_('A senha do organizador ainda não foi definida (célula B2 da aba "Organizador" da planilha).');
   var cache = CacheService.getScriptCache();
   var tent = Number(cache.get('tent_admin') || 0);
   if (tent >= 10) throw erro_('Muitas tentativas erradas. Aguarde 15 minutos.');
-  if (String(senha || '') !== String(SENHA_ORGANIZADOR)) {
+  if (String(senha || '').trim() !== certa) {
     cache.put('tent_admin', String(tent + 1), 900);
     throw erro_('Senha incorreta.');
   }

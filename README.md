@@ -25,6 +25,6 @@ Depois de alterar o script, use **Implantar → Gerenciar implantações → edi
 
 Fica escondida: abra o endereço do site com `#organizador` no final
 (`https://smdmanaus-boop.github.io/bolao-da-virada/#organizador`) e entre com a senha.
-A senha é definida **só no Apps Script**, na linha `SENHA_ORGANIZADOR` do `Code.gs` (no repositório fica um texto de exemplo).
+A senha fica na célula **B2 da aba "Organizador" da planilha** (não fica no site nem no repositório).
 Lá dá para marcar/desmarcar pagamentos, buscar pelo código BOLAO… do comprovante, criar um novo PIN
 para quem esqueceu, excluir participantes e baixar a lista com todos os jogos (CSV para Excel).
