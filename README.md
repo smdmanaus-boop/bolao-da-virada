@@ -2,12 +2,12 @@
 
 Site para o bolão da Mega da Virada da empresa: https://smdmanaus-boop.github.io/bolao-da-virada/
 
-- Cada participante digita o **nome completo**, cria um **PIN de 4 números** e escolhe **8 jogos de 6 números** (de 01 a 60, como no volante da Mega-Sena). Cota: R$ 48,00.
+- Cada participante digita o **nome completo**, cria um **PIN de 4 números** e compra uma ou mais **cotas** (até 10). Cada cota tem **8 jogos de 6 números** (de 01 a 60, como no volante da Mega-Sena) e custa R$ 48,00. O prêmio é dividido por cota.
 - Os jogos ficam gravados na hora, e o participante pode alterá-los com o PIN até **29/12 às 23h59** (horário de Brasília).
 - A aba **Participantes** mostra todos os jogos, quem já pagou e confere o resultado do sorteio.
 
 ## Banco de dados
-Uma planilha Google com o script `backend/Code.gs` (Google Apps Script). O script valida tudo no servidor: prazo, PIN, nomes repetidos, números de 01 a 60 e 8 jogos por pessoa.
+Uma planilha Google com o script `backend/Code.gs` (Google Apps Script). O script valida tudo no servidor: prazo, PIN, nomes repetidos, números de 01 a 60 e múltiplos de 8 jogos (cotas).
 
 - O organizador marca o pagamento escrevendo **Sim** na coluna **Pago** da planilha.
 - Não altere as colunas **ID** e **PIN**.
