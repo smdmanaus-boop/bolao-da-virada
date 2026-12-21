@@ -87,7 +87,7 @@
   function irPara(aba) {
     $$(".aba").forEach(b => b.classList.toggle("ativa", b.dataset.aba === aba));
     $$(".painel").forEach(p => p.classList.toggle("ativo", p.id === "aba-" + aba));
-    if (aba === "participantes") carregar();
+    if (aba === "participantes") { $("#fonte-dados").textContent = "Atualizando…"; carregar(); }
   }
   $$(".aba").forEach(b => b.addEventListener("click", () => irPara(b.dataset.aba)));
 
@@ -149,7 +149,8 @@
     if (!/^\d{4}$/.test(pin)) return erroNome("O PIN deve ter exatamente 4 números.");
     const btn = $("#btn-continuar"); btn.disabled = true;
     try {
-      if (!existe(nome)) { btn.textContent = "Verificando…"; await carregar(); }
+      const velha = !carregado || !db.lidoEm || Date.now() - new Date(db.lidoEm).getTime() > 60000;
+      if (!existe(nome) && velha) { btn.textContent = "Verificando…"; await carregar(); }
       if (existe(nome)) {
         btn.textContent = "Verificando…";
         const j = await enviar({ acao: "entrar", nome, pin });
@@ -302,7 +303,7 @@
 
   $("#btn-confirmar").addEventListener("click", async () => {
     const btn = $("#btn-confirmar"); const texto = btn.textContent;
-    btn.disabled = true; btn.textContent = "Gravando…";
+    btn.disabled = true; btn.textContent = "Gravando… (leva alguns segundos)";
     try {
       const j = await enviar({ acao: rasc.modo === "editar" ? "editar" : "registrar", nome: rasc.nome, pin: rasc.pin, apostas: rasc.apostas.map(ordena) });
       const p = j.participante;
@@ -320,8 +321,14 @@
       mostrarPasso("comprovante");
       carregar();
     } catch (err) {
-      toast(err.message, 5000);
       btn.disabled = false; btn.textContent = texto;
+      if (/já existe/i.test(err.message) && rasc) {
+        const nome = rasc.nome;
+        await carregar();
+        $("#nome").value = nome; $("#pin").value = ""; $("#pin2").value = "";
+        atualizaPin(); mostrarPasso("nome");
+        erroNome("Esse nome já foi registrado. Se for você, digite seu PIN para editar.");
+      } else toast(err.message, 5000);
     }
   });
 
