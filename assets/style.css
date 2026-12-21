@@ -168,3 +168,4 @@ th{font-size:.78rem;text-transform:uppercase;color:var(--suave);letter-spacing:.
 .lista-apostas ol{max-height:60vh;overflow-y:auto}
 .selo.cotas{background:#eef2f0;color:var(--texto)}
 .cab-cota{font-size:.75rem;font-weight:700;color:var(--suave);margin:10px 0 2px}
+.cotas-ctrl[hidden],.multi-cota[hidden]{display:none}

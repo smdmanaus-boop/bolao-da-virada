@@ -24,7 +24,8 @@
   const cfg = () => Object.assign({}, CONFIG_PADRAO, db.config || {});
   const qtd = () => Number(cfg().apostasPorParticipante) || 8;
   const valor = () => Number(cfg().valorAposta) || 0;
-  const maxCotas = () => Number(cfg().maxCotas) || 10;
+  // o script antigo da planilha não informa maxCotas e só aceita 1 cota
+  const maxCotas = () => Number((db.config || {}).maxCotas) || 1;
   const cotasDe = p => Math.max(1, Math.ceil(p.apostas.length / qtd()));
   const precoCota = () => qtd() * valor();
   const prazoEncerrado = () => Date.now() > new Date(cfg().prazo).getTime();
@@ -95,6 +96,7 @@
     $("#titulo").textContent = c.titulo; document.title = c.titulo;
     $$(".n-apostas").forEach(e => (e.textContent = qtd()));
     $$(".v-cota").forEach(e => (e.textContent = brl(precoCota())));
+    $$(".multi-cota").forEach(e => (e.hidden = maxCotas() <= 1));
     const aviso = $("#aviso-prazo");
     if (!API) {
       aviso.className = "aviso falha"; aviso.textContent = "O banco de dados ainda não foi configurado. Avise o organizador.";
@@ -238,6 +240,7 @@
     $("#cotas-valor").textContent = `${rasc.apostas.length} jogos · ${brl(nCotas * precoCota())}`;
     $("#cota-menos").disabled = nCotas <= 1;
     $("#cota-mais").disabled = nCotas >= maxCotas();
+    $(".cotas-ctrl").hidden = maxCotas() <= 1 && nCotas <= 1;
     $("#lista-apostas").innerHTML = rasc.apostas.map((ap, i) => {
       const o = ordena(ap);
       const cab = nCotas > 1 && i % qtd() === 0 ? `<li class="cab-cota">Cota ${i / qtd() + 1}</li>` : "";
