@@ -3,7 +3,7 @@
   "config": {
     "titulo": "Bolão da Virada 2026",
     "valorAposta": 6,
-    "apostasPorParticipante": 7,
+    "apostasPorParticipante": 8,
     "prazo": "2026-12-31T14:00:00-03:00"
   },
   "participantes": [],

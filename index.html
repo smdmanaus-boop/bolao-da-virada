@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bolão da Virada</title>
-<meta name="claude:search" content="Site de bolão da Mega da Virada: cada participante digita o nome completo e escolhe 7 apostas de 6 números num volante de 01 a 60. Lista de participantes, controle de cotas e pagamentos e conferência de resultado. Visual verde com bolinhas numeradas.">
+<meta name="claude:search" content="Site de bolão da Mega da Virada: cada participante digita o nome completo e escolhe 8 apostas de 6 números num volante de 01 a 60. Lista de participantes, controle de cotas e pagamentos e conferência de resultado. Visual verde com bolinhas numeradas.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23209869'/><text x='50' y='66' font-size='46' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>60</text></svg>">
 <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -33,7 +33,7 @@
     <!-- Passo 1: nome -->
     <div id="passo-nome" class="cartao estreito">
       <h2>1. Identifique-se</h2>
-      <p>Digite seu <strong>nome completo</strong> antes de escolher os números. Cada participante faz <strong><span class="n-apostas">7</span> apostas</strong> de 6 números.</p>
+      <p>Digite seu <strong>nome completo</strong> antes de escolher os números. Cada participante faz <strong><span class="n-apostas">8</span> apostas</strong> de 6 números.</p>
       <form id="form-nome" autocomplete="off">
         <label for="nome">Nome completo</label>
         <input id="nome" name="nome" type="text" placeholder="Ex.: Maria da Silva Souza" maxlength="120" required>
@@ -47,7 +47,7 @@
           <li>A aposta simples tem <strong>6 números</strong>, sem repetir.</li>
           <li>São sorteadas 6 dezenas. Ganham prêmio as apostas com <strong>6 acertos (sena)</strong>, <strong>5 (quina)</strong> ou <strong>4 (quadra)</strong>.</li>
           <li>Na Mega da Virada o prêmio principal não acumula: se ninguém acertar 6, ele vai para quem acertar 5.</li>
-          <li>Neste bolão, cada participante faz <span class="n-apostas">7</span> apostas e o prêmio é dividido igualmente entre as cotas.</li>
+          <li>Neste bolão, cada participante faz <span class="n-apostas">8</span> apostas e o prêmio é dividido igualmente entre as cotas.</li>
         </ul>
       </details>
     </div>
@@ -60,7 +60,7 @@
           <strong id="nome-atual"></strong>
         </div>
         <div class="progresso-wrap">
-          <span id="progresso-txt">0 de 7 apostas completas</span>
+          <span id="progresso-txt">0 de 8 apostas completas</span>
           <div class="progresso"><div id="progresso-barra"></div></div>
         </div>
         <button id="trocar-nome" class="btn link">Trocar nome</button>

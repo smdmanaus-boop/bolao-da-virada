@@ -2,7 +2,7 @@
 
 Site para controlar as apostas e as cotas do bolão da Mega da Virada da empresa.
 
-- Cada participante digita o **nome completo** e escolhe **7 apostas de 6 números** (de 01 a 60, como no volante da Mega-Sena).
+- Cada participante digita o **nome completo** e escolhe **8 apostas de 6 números** (de 01 a 60, como no volante da Mega-Sena).
 - **Banco de dados**: o arquivo `data/apostas.json` deste repositório (histórico completo pelos commits). Cada aparelho guarda também uma cópia local.
 - **Organizador** (aba "Organizador"): entra com um token do GitHub, importa os códigos enviados pelos participantes, marca pagamentos, configura valor/prazo, confere o resultado e exporta CSV.
 

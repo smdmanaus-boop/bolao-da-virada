@@ -26,7 +26,7 @@
 
   const DB_VAZIO = () => ({
     versao: 1,
-    config: { titulo: "Bolão da Virada 2026", valorAposta: 6, apostasPorParticipante: 7, prazo: "" },
+    config: { titulo: "Bolão da Virada 2026", valorAposta: 6, apostasPorParticipante: 8, prazo: "" },
     participantes: [], atualizadoEm: null
   });
 
@@ -35,7 +35,7 @@
   let pendentes = LS.get("pendentes", []); // registrados neste aparelho e ainda não no banco oficial
   let token = LS.get("token", "");
 
-  const qtdApostas = () => Math.max(1, Number(oficial.config.apostasPorParticipante) || 7);
+  const qtdApostas = () => Math.max(1, Number(oficial.config.apostasPorParticipante) || 8);
   const valorAposta = () => Number(oficial.config.valorAposta) || 0;
 
   // ---------- Utilidades ----------
@@ -476,7 +476,7 @@
     const nova = {
       titulo: $("#cfg-titulo").value.trim() || "Bolão da Virada",
       valorAposta: Number($("#cfg-valor").value) || 0,
-      apostasPorParticipante: Math.min(20, Math.max(1, parseInt($("#cfg-qtd").value) || 7)),
+      apostasPorParticipante: Math.min(20, Math.max(1, parseInt($("#cfg-qtd").value) || 8)),
       prazo: $("#cfg-prazo").value ? new Date($("#cfg-prazo").value).toISOString() : ""
     };
     try { await mutarOficial(db => { db.config = Object.assign(db.config, nova); }, "Atualiza configurações"); toast("Configurações salvas."); }
