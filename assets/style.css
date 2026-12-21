@@ -204,3 +204,20 @@ th{font-size:.78rem;text-transform:uppercase;color:var(--suave);letter-spacing:.
   body.imprimir-nota #aba-participantes{display:none!important}
   body.imprimir-nota main{padding:0}
 }
+
+/* área do organizador */
+label.check{display:flex;gap:8px;align-items:center;font-weight:400;font-size:.9rem;margin:12px 0 0;cursor:pointer}
+label.check input{width:18px;height:18px;accent-color:var(--verde)}
+.adm-topo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.adm-topo h2{margin:0 6px 0 0}
+#adm-filtro{padding:10px;border:1.5px solid var(--borda);border-radius:10px;font-size:.95rem;font-family:inherit;background:#fff}
+.part .cod{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;color:var(--suave)}
+.part .val{font-weight:700;font-variant-numeric:tabular-nums}
+.part summary .btn{margin-left:auto}
+.adm-acoes{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.adm-info{font-size:.85rem;color:var(--suave);margin:0 0 8px}
+.btn.marcar-pago{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:600}
+@media (max-width:520px){
+  .part summary{flex-wrap:wrap;gap:6px 8px}
+  .adm-topo .espaco{display:none}
+}

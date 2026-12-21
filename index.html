@@ -21,6 +21,7 @@
     <nav class="abas" role="tablist">
       <button class="aba ativa" data-aba="apostar"><span class="longo">Fazer minhas apostas</span><span class="curto">Apostar</span></button>
       <button class="aba" data-aba="participantes">Participantes</button>
+      <button class="aba" data-aba="organizador" id="aba-btn-org" hidden><span class="longo">Organizador</span><span class="curto">Org.</span></button>
     </nav>
   </div>
 </header>
@@ -148,6 +149,44 @@
       <div class="resultado-inputs" id="resultado-inputs"></div>
       <button id="btn-conferir" class="btn primario">Conferir</button>
       <div id="resultado-saida"></div>
+    </div>
+  </section>
+
+  <!-- ======================= ORGANIZADOR (escondida: #organizador) ======================= -->
+  <section id="aba-organizador" class="painel">
+    <div id="adm-login" class="cartao estreito">
+      <h2>Área do organizador</h2>
+      <p class="dica">Acesso restrito a quem organiza o bolão.</p>
+      <form id="form-adm" autocomplete="off">
+        <label for="adm-senha">Senha</label>
+        <input id="adm-senha" type="password" autocomplete="current-password" required>
+        <label class="check"><input type="checkbox" id="adm-lembrar"> Manter conectada neste aparelho</label>
+        <p id="adm-erro" class="erro" hidden></p>
+        <button type="submit" id="btn-adm-entrar" class="btn primario grande">Entrar</button>
+      </form>
+    </div>
+
+    <div id="adm-painel" hidden>
+      <div class="cartao">
+        <div class="adm-topo">
+          <h2>Área do organizador</h2>
+          <span id="adm-fonte" class="fonte"></span>
+          <span class="espaco"></span>
+          <button id="adm-atualizar" class="btn pequeno">Atualizar</button>
+          <button id="adm-csv" class="btn pequeno">Baixar lista (Excel)</button>
+          <button id="adm-sair" class="btn link">Sair</button>
+        </div>
+        <div class="resumo" id="adm-resumo"></div>
+        <div class="filtro">
+          <input id="adm-busca" type="search" placeholder="Buscar por nome ou código (BOLAO…)">
+          <select id="adm-filtro" aria-label="Filtrar">
+            <option value="">Todos</option>
+            <option value="pend">Pagamento pendente</option>
+            <option value="pago">Pagos</option>
+          </select>
+        </div>
+        <div id="adm-lista"></div>
+      </div>
     </div>
   </section>
 

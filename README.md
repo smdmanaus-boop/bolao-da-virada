@@ -20,3 +20,11 @@ Uma planilha Google com o script `backend/Code.gs` (Google Apps Script). O scrip
 4. Copie a URL que termina em `/exec` e coloque em `assets/config.js` (`apiUrl`).
 
 Depois de alterar o script, use **Implantar → Gerenciar implantações → editar → Nova versão** para manter a mesma URL.
+
+## Área do organizador
+
+Fica escondida: abra o endereço do site com `#organizador` no final
+(`https://smdmanaus-boop.github.io/bolao-da-virada/#organizador`) e entre com a senha.
+A senha é definida **só no Apps Script**, na linha `SENHA_ORGANIZADOR` do `Code.gs` (no repositório fica um texto de exemplo).
+Lá dá para marcar/desmarcar pagamentos, buscar pelo código BOLAO… do comprovante, criar um novo PIN
+para quem esqueceu, excluir participantes e baixar a lista com todos os jogos (CSV para Excel).

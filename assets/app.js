@@ -88,6 +88,7 @@
     $$(".aba").forEach(b => b.classList.toggle("ativa", b.dataset.aba === aba));
     $$(".painel").forEach(p => p.classList.toggle("ativo", p.id === "aba-" + aba));
     if (aba === "participantes") { $("#fonte-dados").textContent = "Atualizando…"; carregar(); }
+    if (aba === "organizador") admAbrir();
   }
   $$(".aba").forEach(b => b.addEventListener("click", () => irPara(b.dataset.aba)));
 
@@ -486,8 +487,173 @@
         <td><span class="premio p${l.ac}">${l.ac}${faixa[l.ac] ? " · " + faixa[l.ac] : ""}</span></td></tr>`).join("")}</tbody></table></div>`;
   });
 
+  // ======================================================
+  // ORGANIZADOR (aba escondida: endereço do site + #organizador)
+  // ======================================================
+  const ADM = {
+    get: () => sessionStorage.getItem("bolao2.adm") || LS.get("adm", null),
+    set(s, lembrar) { sessionStorage.setItem("bolao2.adm", s); if (lembrar) LS.set("adm", s); },
+    del() { sessionStorage.removeItem("bolao2.adm"); LS.del("adm"); }
+  };
+  let admLista = null, admLidoEm = null;
+  const codigo = p => "BOLAO" + String(p.id || "").toUpperCase();
+
+  function mostraAbaOrg() {
+    const ver = location.hash === "#organizador" || !!ADM.get();
+    $("#aba-btn-org").hidden = !ver;
+    if (location.hash === "#organizador") irPara("organizador");
+  }
+  window.addEventListener("hashchange", mostraAbaOrg);
+
+  async function admChamar(dados) {
+    const senha = ADM.get();
+    if (!senha) throw new Error("Entre com a senha.");
+    let j;
+    try { j = await enviar(Object.assign({ senha }, dados)); }
+    catch (err) {
+      if (/senha incorreta/i.test(err.message)) { ADM.del(); admTela(); }
+      if (/ação desconhecida/i.test(err.message)) throw new Error("O script da planilha ainda é a versão antiga: cole o Code.gs novo e crie uma nova versão da implantação.");
+      throw err;
+    }
+    admLista = j.participantes; admLidoEm = new Date();
+    db = { config: j.config, participantes: j.participantes, lidoEm: admLidoEm.toISOString() };
+    LS.set("cache", db); carregado = true;
+    render();
+    return j;
+  }
+
+  function admTela() {
+    const logado = !!ADM.get();
+    $("#adm-login").hidden = logado;
+    $("#adm-painel").hidden = !logado;
+    if (logado) admRender();
+  }
+
+  async function admAbrir() {
+    admTela();
+    if (!ADM.get()) { setTimeout(() => $("#adm-senha").focus(), 50); return; }
+    $("#adm-fonte").textContent = "Atualizando…";
+    try { await admChamar({ acao: "admin_listar" }); }
+    catch (err) { toast(err.message, 5000); }
+    admRender();
+  }
+
+  $("#form-adm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const err = $("#adm-erro"); err.hidden = true;
+    const senha = $("#adm-senha").value;
+    const btn = $("#btn-adm-entrar"); btn.disabled = true; btn.textContent = "Entrando…";
+    try {
+      const j = await enviar({ acao: "admin_listar", senha });
+      ADM.set(senha, $("#adm-lembrar").checked);
+      $("#adm-senha").value = "";
+      admLista = j.participantes; admLidoEm = new Date();
+      db = { config: j.config, participantes: j.participantes, lidoEm: admLidoEm.toISOString() };
+      LS.set("cache", db); carregado = true; render();
+      $("#aba-btn-org").hidden = false;
+      admTela();
+    } catch (ex) {
+      err.textContent = /ação desconhecida/i.test(ex.message)
+        ? "O script da planilha ainda é a versão antiga: cole o Code.gs novo e crie uma nova versão da implantação." : ex.message;
+      err.hidden = false;
+    } finally { btn.disabled = false; btn.textContent = "Entrar"; }
+  });
+
+  $("#adm-sair").addEventListener("click", () => {
+    ADM.del(); admLista = null;
+    if (location.hash === "#organizador") history.replaceState(null, "", location.pathname + location.search);
+    $("#aba-btn-org").hidden = true;
+    irPara("apostar");
+  });
+  $("#adm-atualizar").addEventListener("click", admAbrir);
+  $("#adm-busca").addEventListener("input", admRender);
+  $("#adm-filtro").addEventListener("change", admRender);
+
+  function admRender() {
+    const ps = admLista || [];
+    const totalDe = p => cotasDe(p) * precoCota();
+    const pagos = ps.filter(p => p.pago);
+    const cotas = ps.reduce((s, p) => s + cotasDe(p), 0);
+    const recebido = pagos.reduce((s, p) => s + totalDe(p), 0);
+    const total = cotas * precoCota();
+    $("#adm-resumo").innerHTML = `
+      <div class="kpi"><b>${ps.length}</b><span>participantes</span></div>
+      <div class="kpi"><b>${cotas}</b><span>cotas (${cotas * qtd()} jogos)</span></div>
+      <div class="kpi"><b>${brl(total)}</b><span>valor total</span></div>
+      <div class="kpi"><b>${brl(recebido)}</b><span>recebido (${pagos.length} pessoa${pagos.length === 1 ? "" : "s"})</span></div>
+      <div class="kpi"><b>${brl(total - recebido)}</b><span>a receber (${ps.length - pagos.length} pessoa${ps.length - pagos.length === 1 ? "" : "s"})</span></div>`;
+    $("#adm-fonte").textContent = admLidoEm ? `Atualizado às ${admLidoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "";
+
+    const q = normNome($("#adm-busca").value || "").replace(/\s/g, "");
+    const f = $("#adm-filtro").value;
+    const abertos = new Set($$("#adm-lista details[open]").map(d => d.dataset.id));
+    const lista = ps.filter(p => (!q || normNome(p.nome).replace(/\s/g, "").includes(q) || codigo(p).toLowerCase().includes(q))
+      && (!f || (f === "pago") === !!p.pago))
+      .sort((a, b) => (a.pago - b.pago) || a.nome.localeCompare(b.nome, "pt-BR"));
+    $("#adm-lista").innerHTML = lista.length ? lista.map(p => `
+      <details class="part" data-id="${esc(p.id)}"${abertos.has(p.id) ? " open" : ""}>
+        <summary>
+          <span class="nm">${esc(p.nome)}</span>
+          <span class="cod">${esc(codigo(p))}</span>
+          <span class="selo cotas">${cotasDe(p)} cota${cotasDe(p) > 1 ? "s" : ""}</span>
+          <span class="val">${brl(totalDe(p))}</span>
+          ${p.pago ? '<span class="selo pago">pago</span>' : '<span class="selo pend">pendente</span>'}
+          <button class="btn pequeno ${p.pago ? "" : "marcar-pago"}" data-acao="pago" data-id="${esc(p.id)}">${p.pago ? "Desmarcar pago" : "✓ Marcar pago"}</button>
+        </summary>
+        <div class="corpo">
+          <p class="adm-info">Registrado em ${dataBR(p.criadoEm)} · última alteração ${dataBR(p.atualizadoEm)}</p>
+          <div class="adm-acoes">
+            <button class="btn pequeno" data-acao="pin" data-id="${esc(p.id)}">Criar novo PIN</button>
+            <button class="btn pequeno perigo" data-acao="excluir" data-id="${esc(p.id)}">Excluir participante</button>
+          </div>
+          ${listaJogos(p)}
+        </div>
+      </details>`).join("")
+      : `<p class="vazio">${ps.length ? "Ninguém encontrado com esse filtro." : "Nenhum participante registrado ainda."}</p>`;
+  }
+
+  $("#adm-lista").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-acao]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const p = (admLista || []).find(x => x.id === b.dataset.id); if (!p) return;
+    let dados, msg;
+    if (b.dataset.acao === "pago") {
+      if (p.pago && !confirm(`Desmarcar o pagamento de ${p.nome}?`)) return;
+      dados = { acao: "admin_pago", id: p.id, pago: !p.pago };
+      msg = p.pago ? `${p.nome}: pagamento desmarcado.` : `${p.nome} marcado(a) como pago.`;
+    } else if (b.dataset.acao === "pin") {
+      const pin = prompt(`Novo PIN de 4 números para ${p.nome}:`);
+      if (pin == null) return;
+      if (!/^\d{4}$/.test(pin.trim())) return toast("O PIN deve ter exatamente 4 números.");
+      dados = { acao: "admin_pin", id: p.id, pin: pin.trim() };
+      msg = `Novo PIN de ${p.nome}: ${pin.trim()}. Avise a pessoa.`;
+    } else if (b.dataset.acao === "excluir") {
+      if (!confirm(`Excluir ${p.nome} e os ${p.apostas.length} jogos? Isso não pode ser desfeito.`)) return;
+      dados = { acao: "admin_excluir", id: p.id };
+      msg = `${p.nome} foi excluído(a).`;
+    } else return;
+    const texto = b.textContent; b.disabled = true; b.textContent = "Gravando…";
+    try { await admChamar(dados); admRender(); toast(msg, 5000); }
+    catch (err) { b.disabled = false; b.textContent = texto; toast(err.message, 5000); }
+  });
+
+  $("#adm-csv").addEventListener("click", () => {
+    const ps = [...(admLista || [])].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const maxJ = ps.reduce((m, p) => Math.max(m, p.apostas.length), 0);
+    const cel = v => /[;"\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+    const linhas = [["Nome", "Código", "Cotas", "Valor (R$)", "Pago", "Registrado em", ...Array.from({ length: maxJ }, (_, i) => "Jogo " + (i + 1))]]
+      .concat(ps.map(p => [p.nome, codigo(p), cotasDe(p), (cotasDe(p) * precoCota()).toFixed(2).replace(".", ","), p.pago ? "Sim" : "Não", dataBR(p.criadoEm),
+        ...p.apostas.map(a => ordena(a).map(pad).join(" "))]));
+    const blob = new Blob(["\uFEFF" + linhas.map(l => l.map(cel).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "bolao-da-virada-participantes.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+
   // ---------- Início ----------
   render();
   carregar();
+  mostraAbaOrg();
   setInterval(() => { if (!$("#passo-nome").hidden) render(); }, 60000);
 })();

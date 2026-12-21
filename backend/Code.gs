@@ -7,9 +7,15 @@
  *     Executar como: Eu.   Quem pode acessar: Qualquer pessoa.
  *  3. Autorize e copie a URL que termina em /exec. Ela vai no arquivo assets/config.js do site.
  *
+ *  4. ÁREA DO ORGANIZADOR: troque a senha na linha SENHA_ORGANIZADOR logo abaixo
+ *     (mínimo 6 caracteres) antes de implantar. Ela NÃO fica no site, só aqui no script.
+ *
  * A aba "Apostas" é criada sozinha. Cada cota = 8 jogos. O organizador marca a coluna "Pago" (Sim/Não).
  * Não edite as colunas ID e PIN.
  */
+
+// Senha da área do organizador (aba escondida do site: endereço do site + #organizador).
+var SENHA_ORGANIZADOR = 'COLOQUE-SUA-SENHA-AQUI';
 
 var CONFIG = {
   titulo: 'Bolão da Virada 2026',
@@ -40,6 +46,7 @@ function doPost(e) {
       if (dados.acao === 'registrar') return registrar_(dados);
       if (dados.acao === 'entrar') return entrar_(dados);
       if (dados.acao === 'editar') return editar_(dados);
+      if (String(dados.acao).indexOf('admin_') === 0) return admin_(dados);
       throw erro_('Ação desconhecida.');
     } finally {
       lock.releaseLock();
@@ -99,6 +106,39 @@ function editar_(d) {
   var p = linha.participante;
   p.apostas = apostas; p.cotas = cotas; p.atualizadoEm = agora.toISOString();
   return { ok: true, participante: p };
+}
+
+// ---------------- Organizador ----------------
+function admin_(d) {
+  checaSenha_(d.senha);
+  var aba = aba_();
+  if (d.acao !== 'admin_listar') {
+    var linha = null, ls = linhas_(aba);
+    for (var i = 0; i < ls.length; i++) if (ls[i].participante.id === String(d.id || '')) linha = ls[i];
+    if (!linha) throw erro_('Participante não encontrado. Atualize a lista.');
+    if (d.acao === 'admin_pago') aba.getRange(linha.numero, C.pago + 1).setValue(d.pago ? 'Sim' : 'Não');
+    else if (d.acao === 'admin_pin') {
+      checaPin_(d.pin);
+      aba.getRange(linha.numero, C.pin + 1).setValue(hashPin_(linha.participante.id, d.pin));
+      CacheService.getScriptCache().remove('tent_' + linha.participante.id);
+    }
+    else if (d.acao === 'admin_excluir') aba.deleteRow(linha.numero);
+    else throw erro_('Ação desconhecida.');
+  }
+  return { ok: true, config: CONFIG, agora: new Date().toISOString(), participantes: linhas_(aba).map(function (l) { return l.participante; }) };
+}
+
+// 10 senhas erradas seguidas = 15 minutos de espera
+function checaSenha_(senha) {
+  if (!SENHA_ORGANIZADOR || SENHA_ORGANIZADOR === 'COLOQUE-SUA-SENHA-AQUI' || String(SENHA_ORGANIZADOR).length < 6)
+    throw erro_('A senha do organizador ainda não foi definida no script (linha SENHA_ORGANIZADOR).');
+  var cache = CacheService.getScriptCache();
+  var tent = Number(cache.get('tent_admin') || 0);
+  if (tent >= 10) throw erro_('Muitas tentativas erradas. Aguarde 15 minutos.');
+  if (String(senha || '') !== String(SENHA_ORGANIZADOR)) {
+    cache.put('tent_admin', String(tent + 1), 900);
+    throw erro_('Senha incorreta.');
+  }
 }
 
 // ---------------- Planilha ----------------
