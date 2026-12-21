@@ -156,8 +156,6 @@ th{font-size:.78rem;text-transform:uppercase;color:var(--suave);letter-spacing:.
 .pin-linha > div[hidden]{display:none}
 .pin-linha input{font-size:1.3rem;letter-spacing:.4em;text-align:center}
 .centro{text-align:center}
-.credito{margin:14px 0 0;font-size:.7rem;color:#9aa8a2;opacity:.8}
-@media print{.credito{display:none}}
 
 /* cotas */
 .cotas-ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
