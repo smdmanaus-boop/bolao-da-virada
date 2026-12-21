@@ -149,12 +149,14 @@
     if (!/^\d{4}$/.test(pin)) return erroNome("O PIN deve ter exatamente 4 números.");
     const btn = $("#btn-continuar"); btn.disabled = true;
     try {
+      if (!existe(nome)) { btn.textContent = "Verificando…"; await carregar(); }
       if (existe(nome)) {
         btn.textContent = "Verificando…";
         const j = await enviar({ acao: "entrar", nome, pin });
         rasc = { modo: "editar", nome: j.participante.nome, pin, apostas: j.participante.apostas.map(a => [...a]), atual: 0 };
       } else {
         if ($("#pin2").value.trim() !== pin) return erroNome("Os dois PINs não são iguais.");
+        if (prazoEncerrado()) return erroNome(`O prazo terminou em ${prazoBR()}.`);
         const salvo = LS.get("rascunho", null);
         rasc = { modo: "novo", nome, pin, apostas: salvo && normNome(salvo.nome) === normNome(nome) ? salvo.apostas : [], atual: 0 };
       }
@@ -305,6 +307,8 @@
       const j = await enviar({ acao: rasc.modo === "editar" ? "editar" : "registrar", nome: rasc.nome, pin: rasc.pin, apostas: rasc.apostas.map(ordena) });
       const p = j.participante;
       const editou = rasc.modo === "editar";
+      // atualiza a lista local na hora, sem esperar a próxima leitura
+      db.participantes = (db.participantes || []).filter(x => normNome(x.nome) !== normNome(p.nome)).concat([p]);
       LS.del("rascunho"); rasc = null;
       $("#comp-titulo").textContent = editou ? "Alterações salvas!" : "Jogos registrados!";
       $("#comprovante").innerHTML = `
