@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bolão da Virada</title>
-<meta name="claude:search" content="Site de bolão da Mega da Virada: cada participante digita o nome completo e escolhe 8 apostas de 6 números num volante de 01 a 60. Lista de participantes, controle de cotas e pagamentos e conferência de resultado. Visual verde com bolinhas numeradas.">
+<meta name="claude:search" content="Site de bolão da Mega da Virada: cada participante digita o nome completo e escolhe 8 jogos de 6 números num volante de 01 a 60, que ficam registrados na hora e podem ser editados até o prazo. Lista de participantes com cotas pagas e conferência de resultado. Visual verde com bolinhas numeradas.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23209869'/><text x='50' y='66' font-size='46' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>60</text></svg>">
 <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -21,7 +21,6 @@
     <nav class="abas" role="tablist">
       <button class="aba ativa" data-aba="apostar"><span class="longo">Fazer minhas apostas</span><span class="curto">Apostar</span></button>
       <button class="aba" data-aba="participantes">Participantes</button>
-      <button class="aba" data-aba="admin">Organizador</button>
     </nav>
   </div>
 </header>
@@ -32,22 +31,36 @@
 
     <!-- Passo 1: nome -->
     <div id="passo-nome" class="cartao estreito">
-      <h2>1. Identifique-se</h2>
-      <p>Digite seu <strong>nome completo</strong> antes de escolher os números. Cada participante faz <strong><span class="n-apostas">8</span> apostas</strong> de 6 números.</p>
+      <h2>Identifique-se</h2>
+      <p>Digite seu <strong>nome completo</strong>. Cada participante faz <strong><span class="n-apostas">8</span> jogos</strong> de 6 números, e a cota é de <strong class="v-cota">R$ 48,00</strong>.</p>
+      <p id="aviso-prazo" class="aviso"></p>
       <form id="form-nome" autocomplete="off">
         <label for="nome">Nome completo</label>
         <input id="nome" name="nome" type="text" placeholder="Ex.: Maria da Silva Souza" maxlength="120" required>
+        <div id="bloco-pin" hidden>
+          <p id="pin-explica" class="dica"></p>
+          <div class="pin-linha">
+            <div>
+              <label for="pin" id="rotulo-pin">PIN de 4 números</label>
+              <input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off">
+            </div>
+            <div id="bloco-pin2">
+              <label for="pin2">Repita o PIN</label>
+              <input id="pin2" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off">
+            </div>
+          </div>
+        </div>
         <p id="erro-nome" class="erro" hidden></p>
-        <button type="submit" class="btn primario grande">Continuar para os números →</button>
+        <button type="submit" id="btn-continuar" class="btn primario grande">Continuar →</button>
       </form>
       <details class="regras">
         <summary>Regras da Mega-Sena / Mega da Virada</summary>
         <ul>
           <li>O volante tem <strong>60 números, de 01 a 60</strong>.</li>
-          <li>A aposta simples tem <strong>6 números</strong>, sem repetir.</li>
-          <li>São sorteadas 6 dezenas. Ganham prêmio as apostas com <strong>6 acertos (sena)</strong>, <strong>5 (quina)</strong> ou <strong>4 (quadra)</strong>.</li>
+          <li>Cada jogo tem <strong>6 números</strong>, sem repetir.</li>
+          <li>São sorteadas 6 dezenas. Ganham prêmio os jogos com <strong>6 acertos (sena)</strong>, <strong>5 (quina)</strong> ou <strong>4 (quadra)</strong>.</li>
           <li>Na Mega da Virada o prêmio principal não acumula: se ninguém acertar 6, ele vai para quem acertar 5.</li>
-          <li>Neste bolão, cada participante faz <span class="n-apostas">8</span> apostas e o prêmio é dividido igualmente entre as cotas.</li>
+          <li>Neste bolão, cada participante faz <span class="n-apostas">8</span> jogos, e o prêmio é dividido igualmente entre as cotas.</li>
         </ul>
       </details>
     </div>
@@ -60,7 +73,7 @@
           <strong id="nome-atual"></strong>
         </div>
         <div class="progresso-wrap">
-          <span id="progresso-txt">0 de 8 apostas completas</span>
+          <span id="progresso-txt">0 de 8 jogos completos</span>
           <div class="progresso"><div id="progresso-barra"></div></div>
         </div>
         <button id="trocar-nome" class="btn link">Trocar nome</button>
@@ -69,7 +82,7 @@
       <div class="grade-apostar">
         <div class="cartao volante-wrap">
           <div class="volante-topo">
-            <h2>Aposta <span id="aposta-num">1</span></h2>
+            <h2>Jogo <span id="aposta-num">1</span></h2>
             <div class="selecionados" id="selecionados"></div>
           </div>
           <p class="dica" id="dica-volante">Toque em 6 números.</p>
@@ -79,16 +92,16 @@
             <button id="btn-limpar" class="btn">Limpar</button>
             <span class="espaco"></span>
             <button id="btn-anterior" class="btn">← Anterior</button>
-            <button id="btn-proxima" class="btn primario">Próxima aposta →</button>
+            <button id="btn-proxima" class="btn primario">Próximo jogo →</button>
           </div>
         </div>
 
         <aside class="cartao lista-apostas">
-          <h3>Suas apostas</h3>
+          <h3>Seus jogos</h3>
           <ol id="lista-apostas"></ol>
           <button id="btn-surpresinha-todas" class="btn pequeno">🎲 Completar as vazias com Surpresinha</button>
           <p id="aviso-duplicada" class="erro" hidden></p>
-          <button id="btn-confirmar" class="btn primario grande" disabled>Confirmar e registrar</button>
+          <button id="btn-confirmar" class="btn primario grande" disabled>Registrar meus jogos</button>
         </aside>
       </div>
     </div>
@@ -96,17 +109,9 @@
     <!-- Passo 3: comprovante -->
     <div id="passo-comprovante" class="cartao estreito" hidden>
       <div class="ok-icone">✓</div>
-      <h2>Apostas registradas!</h2>
+      <h2 id="comp-titulo">Jogos registrados!</h2>
       <div id="comprovante"></div>
-      <div id="envio-status" class="status"></div>
-      <div id="envio-manual" hidden>
-        <p>Envie o código abaixo para o organizador do bolão (ele registra no banco oficial):</p>
-        <textarea id="codigo-envio" readonly rows="4"></textarea>
-        <div class="linha-botoes">
-          <button id="btn-copiar" class="btn">📋 Copiar código</button>
-          <a id="btn-whatsapp" class="btn whatsapp" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
-        </div>
-      </div>
+      <p class="dica centro" id="comp-dica"></p>
       <button id="btn-novo" class="btn link">Registrar outro participante</button>
     </div>
   </section>
@@ -121,75 +126,19 @@
       </div>
       <div id="lista-participantes"></div>
     </div>
-  </section>
-
-  <!-- ======================= ADMIN ======================= -->
-  <section id="aba-admin" class="painel">
     <div class="cartao">
-      <h2>Área do organizador</h2>
-      <div id="admin-login">
-        <p>Para gravar no banco de dados oficial (o arquivo <code>data/apostas.json</code> no GitHub), informe um <strong>token do GitHub</strong> com permissão de escrita (<em>Contents: Read and write</em>) só neste repositório. Ele fica guardado apenas neste navegador.</p>
-        <label for="token">Token do GitHub</label>
-        <input id="token" type="password" placeholder="github_pat_…" autocomplete="off">
-        <div class="linha-botoes">
-          <button id="btn-entrar" class="btn primario">Entrar como organizador</button>
-        </div>
-        <p id="admin-msg" class="status"></p>
-        <details class="regras">
-          <summary>Como gerar o token (1 minuto)</summary>
-          <ol>
-            <li>No GitHub: <em>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</em>.</li>
-            <li>Em <em>Repository access</em>, escolha <em>Only select repositories</em> e marque este repositório.</li>
-            <li>Em <em>Permissions → Contents</em>, escolha <em>Read and write</em>.</li>
-            <li>Gere, copie e cole aqui. Não compartilhe com os participantes.</li>
-          </ol>
-        </details>
-      </div>
-
-      <div id="admin-painel" hidden>
-        <div class="linha-botoes">
-          <span class="status ok" id="admin-quem"></span>
-          <span class="espaco"></span>
-          <button id="btn-sair" class="btn pequeno">Sair</button>
-        </div>
-
-        <h3>Importar apostas recebidas</h3>
-        <p class="dica">Cole aqui o(s) código(s) que os participantes enviaram (pode colar vários, um por linha).</p>
-        <textarea id="codigos-import" rows="3" placeholder="BOLAO1:…"></textarea>
-        <button id="btn-importar" class="btn primario">Importar e gravar</button>
-        <p id="import-msg" class="status"></p>
-
-        <h3>Configurações do bolão</h3>
-        <div class="config-grade">
-          <label>Título <input id="cfg-titulo" type="text"></label>
-          <label>Valor de cada aposta (R$) <input id="cfg-valor" type="number" step="0.5" min="0"></label>
-          <label>Apostas por participante <input id="cfg-qtd" type="number" min="1" max="20"></label>
-          <label>Prazo para apostar <input id="cfg-prazo" type="datetime-local"></label>
-        </div>
-        <button id="btn-salvar-cfg" class="btn">Salvar configurações</button>
-
-        <h3>Cotas e pagamentos</h3>
-        <div id="admin-tabela"></div>
-
-        <h3>Conferir resultado</h3>
-        <p class="dica">Digite as 6 dezenas sorteadas para ver os acertos de cada aposta.</p>
-        <div class="resultado-inputs" id="resultado-inputs"></div>
-        <button id="btn-conferir" class="btn primario">Conferir</button>
-        <div id="resultado-saida"></div>
-
-        <h3>Exportar</h3>
-        <div class="linha-botoes">
-          <button id="btn-csv" class="btn">⬇ Planilha (CSV)</button>
-          <button id="btn-json" class="btn">⬇ Backup (JSON)</button>
-          <button id="btn-imprimir" class="btn">🖨 Imprimir lista</button>
-        </div>
-      </div>
+      <h2>Conferir resultado</h2>
+      <p class="dica">Depois do sorteio, digite as 6 dezenas para ver os acertos de cada jogo.</p>
+      <div class="resultado-inputs" id="resultado-inputs"></div>
+      <button id="btn-conferir" class="btn primario">Conferir</button>
+      <div id="resultado-saida"></div>
     </div>
   </section>
+
 </main>
 
 <footer class="rodape">
-  Bolão interno · os números válidos são de 01 a 60, como no volante oficial da Mega-Sena. Este site não é da CAIXA; as apostas devem ser registradas numa lotérica pelo organizador.
+  Bolão interno · os números válidos são de 01 a 60, como no volante oficial da Mega-Sena. Este site não é da CAIXA: o organizador registra os jogos numa lotérica.
 </footer>
 
 <div id="toast" class="toast" hidden></div>

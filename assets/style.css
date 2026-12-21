@@ -147,3 +147,12 @@ th{font-size:.78rem;text-transform:uppercase;color:var(--suave);letter-spacing:.
   .acoes-volante .espaco{display:none}
   .acoes-volante .btn{flex:1}
 }
+
+/* identificação com PIN */
+.aviso{background:var(--verde-claro);color:var(--verde-esc);border-radius:10px;padding:10px 12px;font-size:.92rem;margin:10px 0}
+.aviso.falha{background:#fdecea;color:var(--erro)}
+.aviso:empty{display:none}
+.pin-linha{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.pin-linha > div[hidden]{display:none}
+.pin-linha input{font-size:1.3rem;letter-spacing:.4em;text-align:center}
+.centro{text-align:center}

@@ -1,15 +1,22 @@
 # Bolão da Virada
 
-Site para controlar as apostas e as cotas do bolão da Mega da Virada da empresa.
+Site para o bolão da Mega da Virada da empresa: https://smdmanaus-boop.github.io/bolao-da-virada/
 
-- Cada participante digita o **nome completo** e escolhe **8 apostas de 6 números** (de 01 a 60, como no volante da Mega-Sena).
-- **Banco de dados**: o arquivo `data/apostas.json` deste repositório (histórico completo pelos commits). Cada aparelho guarda também uma cópia local.
-- **Organizador** (aba "Organizador"): entra com um token do GitHub, importa os códigos enviados pelos participantes, marca pagamentos, configura valor/prazo, confere o resultado e exporta CSV.
+- Cada participante digita o **nome completo**, cria um **PIN de 4 números** e escolhe **8 jogos de 6 números** (de 01 a 60, como no volante da Mega-Sena). Cota: R$ 48,00.
+- Os jogos ficam gravados na hora, e o participante pode alterá-los com o PIN até **29/12 às 23h59** (horário de Brasília).
+- A aba **Participantes** mostra todos os jogos, quem já pagou e confere o resultado do sorteio.
 
-## Como funciona o envio
-1. O participante registra as apostas no próprio celular e recebe um **código** (botão de WhatsApp pronto).
-2. O organizador cola o código na aba "Organizador" → as apostas são gravadas em `data/apostas.json`.
-3. Num aparelho em que o organizador já entrou com o token, as apostas vão direto para o banco.
+## Banco de dados
+Uma planilha Google com o script `backend/Code.gs` (Google Apps Script). O script valida tudo no servidor: prazo, PIN, nomes repetidos, números de 01 a 60 e 8 jogos por pessoa.
 
-## Configuração
-`assets/config.js`: número de WhatsApp do organizador (opcional). O repositório é detectado pelo endereço do GitHub Pages.
+- O organizador marca o pagamento escrevendo **Sim** na coluna **Pago** da planilha.
+- Não altere as colunas **ID** e **PIN**.
+- Para mudar prazo, valor ou número de jogos, edite o bloco `CONFIG` no topo do script e publique uma nova versão.
+
+### Instalar o script (uma vez)
+1. Abra a planilha → **Extensões → Apps Script**.
+2. Apague o conteúdo e cole o arquivo `backend/Code.gs`. Salve.
+3. **Implantar → Nova implantação** → tipo **App da Web** → Executar como **Eu**, Quem pode acessar **Qualquer pessoa** → **Implantar** e autorize.
+4. Copie a URL que termina em `/exec` e coloque em `assets/config.js` (`apiUrl`).
+
+Depois de alterar o script, use **Implantar → Gerenciar implantações → editar → Nova versão** para manter a mesma URL.
